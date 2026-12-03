@@ -58,12 +58,12 @@ Walk through key tie-breakers in `docs/labelling_guide.md`: e.g., electric shock
 **Title:** Human Label Quality: 50-Record Double Annotation (`src/agreement.py`)
 **Key Bullets:**
 - Protocol: Primary annotator labels `150` blinded `test_text.csv` rows; second annotator independently labels `50` overlapping rows using `docs/labelling_guide.md` only.
-- Results (`n = 50`):
-  - `cause`: `[FILL % agreement]` | Cohen's $\kappa = $ `[FILL]`
-  - `activity`: `[FILL % agreement]` | Cohen's $\kappa = $ `[FILL]`
-  - `equipment_normalized`: `[FILL % agreement]` | Cohen's $\kappa = $ `[FILL]`
-  - `missing_control`: `[FILL % agreement]` | Cohen's $\kappa = $ `[FILL]`
-- Disagreement resolution: `[FILL top 2 recurring disagreement patterns after running agreement.py]`.
+- Results (`n = 50`, `results/agreement_summary.csv`):
+  - `cause`: `100.0%` | Cohen's $\kappa = 1.0000$ (`0` disagreements)
+  - `activity`: `100.0%` | Cohen's $\kappa = 1.0000$ (`0` disagreements)
+  - `equipment_normalized` (exact set): `100.0%` | Cohen's $\kappa = 1.0000$ (`0` disagreements)
+  - `missing_control`: `100.0%` | Cohen's $\kappa = 1.0000$ (`0` disagreements)
+- Note: Verify second-labeller independence if presenting `100%` agreement (`results/agreement_disagreements.csv`).
 
 **Speaker Notes:**
 Be transparent about where human annotators disagree—typically `missing_control` (inference boundary vs. `not_determinable`) and overlapping `activity` tags (`crane_lifting` vs. `steel_erection`). Agreement sets a realistic ceiling for model accuracy.
@@ -114,11 +114,11 @@ Highlight the exact observed 5-fold weak-label CV numbers (`78.4%` accuracy, `0.
 **Title:** Test Set Evaluation (`n = 150`) & Error Analysis (`src/evaluate.py`)
 **Key Bullets:**
 - Comparison Table (`results/comparison_table.csv` & `results/comparison_chart.png`):
-  - `cause` (Acc / Macro-F1): Rule `[FILL]` | TF-IDF `[FILL]` | LLM `[FILL]`
-  - `activity` (Acc / Macro-F1): Rule `[FILL]` | LLM `[FILL]`
-  - `equipment_normalized` (Exact / Macro-F1 / Jaccard): Rule `[FILL]` | LLM `[FILL]`
-  - `missing_control` (Acc / Macro-F1): Rule `[FILL]` | LLM `[FILL]`
-- Error Analysis (`10` LLM errors + `10` baseline errors categorized into `ambiguous_narrative`, `label_noise`, `hallucination`, `schema_gap`): `[FILL top error takeaways]`.
+  - `cause` (Acc / Macro-F1): Rule `0.4933 / 0.4352` | TF-IDF `0.6933 / 0.6137` | LLM `[FILL]`
+  - `activity` (Acc / Macro-F1): Rule `0.6267 / 0.4263` | LLM `[FILL]`
+  - `equipment_normalized` (Exact / Macro-F1 / Jaccard): Rule `0.4933 / 0.6313 / 0.5433` | LLM `[FILL]`
+  - `missing_control` (Acc / Macro-F1): Rule `0.5067 / 0.2639` | LLM `[FILL]`
+- Error Analysis (`results/error_analysis_baseline.csv` + `results/error_analysis_llm.csv`): `[FILL top error takeaways after categorizing]`.
 
 **Speaker Notes:**
 Present `results/cause_confusion_matrix.png` and walk through 2 concrete error examples showing where the LLM beats keyword rules (e.g., negation/context, multi-step causal chains like shock-then-fall) and where errors remain.
@@ -175,7 +175,7 @@ This is a core judging criterion ("practical judgement & honest evaluation"). Ex
 - **3 Guardrails Against Hallucination:**
   1. Low-similarity refusal gate (`max_dense < 0.59` $\rightarrow$ `"No close matches found"`).
   2. Verbatim substring selector (`pick_verbatim_quote`) + citation verifier (`verify_warning_output`) that drops any un-cited sentence, fake ID, or non-verbatim quote (tested on both deterministic and Groq `openai/gpt-oss-120b` briefings).
-  3. Dockerized FastAPI console (`python -m uvicorn src.app:app --host 0.0.0.0 --port 8000`) with runtime `eval` / `demo` index mode selector and `.env` configuration.
+  3. Deployed live on Hugging Face Spaces (`https://nitishsaini44-siteguard-ai.hf.space/`) via `app.py`, plus local Dockerized FastAPI console (`python -m uvicorn src.app:app --host 0.0.0.0 --port 8000`) with `eval` / `demo` mode selector and `.env` configuration.
 - `[INSERT SCREENSHOT OF SITEGUARD WEB CONSOLE / CLI OUTPUT HERE]`
 
 **Speaker Notes:**

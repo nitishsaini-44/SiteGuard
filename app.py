@@ -12,6 +12,18 @@ from typing import Any
 
 import gradio as gr
 
+try:
+    import spaces
+except ImportError:
+    class _NoOpSpaces:
+        @staticmethod
+        def GPU(fn=None, **_kwargs):
+            if fn is not None:
+                return fn
+            return lambda f: f
+
+    spaces = _NoOpSpaces()  # type: ignore[assignment]
+
 from src.retrieval import HybridAccidentRetriever
 from src.schema import ACTIVITY_VALUES
 from src.warn import DEFAULT_GROQ_MODEL, generate_warning, load_env_file
@@ -25,6 +37,7 @@ def get_retriever(mode: str) -> HybridAccidentRetriever:
     return HybridAccidentRetriever.build_or_load(mode=mode)
 
 
+@spaces.GPU
 def run_safety_check(
     query: str,
     mode: str,

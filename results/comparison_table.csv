@@ -1,0 +1,6 @@
+model,field,n,accuracy,macro_f1,mean_jaccard
+Rule Baseline,cause,150,0.4933,0.4352,
+Rule Baseline,activity,150,0.6267,0.4263,
+Rule Baseline,equipment_normalized,150,0.4933,0.6313,0.5433
+Rule Baseline,missing_control,150,0.5067,0.2639,
+TF-IDF + LR (weak labels),cause,150,0.6933,0.6137,

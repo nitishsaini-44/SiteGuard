@@ -1,0 +1,5 @@
+field,n,percent_agreement,cohens_kappa,disagreements
+cause,50,100.0,1.0,0
+activity,50,100.0,1.0,0
+missing_control,50,100.0,1.0,0
+equipment_normalized_exact_set,50,100.0,1.0,0

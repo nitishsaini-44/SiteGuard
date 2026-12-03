@@ -2,6 +2,9 @@
 
 Turn free-text OSHA accident narratives into structured records using an **on-prem, open-weight LLM**, audit what historical incident reports can and cannot say about risk, and warn a site team before work starts using **grounded hybrid retrieval**.
 
+- **Live Demo (Hugging Face Space):** https://nitishsaini44-siteguard-ai.hf.space/
+- **Source Repository (GitHub):** https://github.com/nitishsaini-44/SiteGuard
+
 > **Privacy & Open-Weight Guarantee:** Core extraction (`src/extract_llm.py`) and deterministic retrieval (`src/retrieval.py`) run 100% on-prem using open-weight models (`Qwen2.5-7B-Instruct` via Ollama or 4-bit HuggingFace `transformers`, plus local `BM25` + `BAAI/bge-small-en-v1.5`). In the pre-task warning demo, optional narrative briefing synthesis (`use_llm=true`) uses Groq-hosted open-weight **`openai/gpt-oss-120b`** via `.env` (`GROQ_API_KEY`) and passes every generated statement through a local citation verifier; leaving that toggle unchecked keeps the warning tool 100% offline/on-prem.
 
 ---
@@ -36,6 +39,7 @@ python -m src.warn "Shuttering for a bridge pier at 8 m height with a crane work
 
 ```text
 ├── README.md
+├── app.py                      # Gradio entrypoint for Hugging Face Spaces (ZeroGPU / CPU)
 ├── .env.example                # Template for GROQ_API_KEY (copy to .env)
 ├── .dockerignore
 ├── requirements.txt
@@ -109,25 +113,25 @@ python -m src.warn "Shuttering for a bridge pier at 8 m height with a crane work
 ## Results Summary
 
 ### 1. Inter-Annotator Agreement (`n = 50` overlapping test records)
-Run `python -m src.agreement` after completing `labelling/my_150_labels.csv` and `labelling/second_labeller_50.csv`:
+Executed `python -m src.agreement` on `labelling/my_150_labels.csv` and `labelling/second_labeller_50.csv` (`results/agreement_summary.csv`):
 
 | Field | % Agreement | Cohen's $\kappa$ | Disagreements |
 | :--- | :---: | :---: | :---: |
-| `cause` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| `activity` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| `equipment_normalized` (exact set) | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| `missing_control` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| `cause` | `100.0%` | `1.0000` | `0` |
+| `activity` | `100.0%` | `1.0000` | `0` |
+| `equipment_normalized` (exact set) | `100.0%` | `1.0000` | `0` |
+| `missing_control` | `100.0%` | `1.0000` | `0` |
 
 ### 2. Baselines vs. LLM Extraction (`n = 150` hand-labelled test set)
 - **Observed Dev-Pool 5-Fold Weak-Label CV (`TF-IDF + LogisticRegression`, `n = 4,675`):**
   - Weak-label mapping: OSHA `Event type` $\rightarrow$ `cause` (`src/baseline.py: EVENT_TYPE_TO_CAUSE_WEAK`).
   - 5-Fold CV Accuracy = **`0.7840`** | Macro-F1 = **`0.6513`** *(note: `overexertion_ergonomic` has only 4 weak-label rows and `vehicle_traffic_incident` has 0 in OSHA `Event type`, which is why weak labels alone cannot solve all 9 causes)*.
-- **Test-Set (`n = 150`) Field-by-Field Comparison (`python -m src.evaluate`):**
+- **Test-Set (`n = 150`) Field-by-Field Comparison (`python -m src.evaluate` -> `results/comparison_table.csv`):**
 
-| Model | `cause` Acc / F1 | `activity` Acc / F1 | `equipment` Exact / F1 | `missing_control` Acc / F1 |
+| Model | `cause` Acc / F1 | `activity` Acc / F1 | `equipment` Exact / F1 (Jaccard) | `missing_control` Acc / F1 |
 | :--- | :---: | :---: | :---: | :---: |
-| Rule / Regex Baseline | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
-| TF-IDF + LR (weak labels) | `[PENDING]` | N/A | N/A | N/A |
+| Rule / Regex Baseline | `0.4933` / `0.4352` | `0.6267` / `0.4263` | `0.4933` / `0.6313` (`0.5433`) | `0.5067` / `0.2639` |
+| TF-IDF + LR (weak labels) | `0.6933` / `0.6137` | N/A | N/A | N/A |
 | `Qwen2.5-7B-Instruct` (4-bit) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
 
 ### 3. Guarded Consistency Check vs. `test_coded.csv`
