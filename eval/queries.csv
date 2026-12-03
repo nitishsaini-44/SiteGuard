@@ -1,0 +1,21 @@
+query_id,query,category,expected_refusal
+Q01,"Shuttering for a bridge pier at 8 m height with a crane working nearby",multi_hazard,false
+Q02,"Installing asphalt shingles on a steep residential roof without guardrails",roofing,false
+Q03,"Laying 12-inch PVC sewer pipe inside an 8-foot deep trench",excavation_trenching,false
+Q04,"Replacing a breaker inside a live 480V commercial switchgear panel",electrical_work,false
+Q05,"Erecting tubular frame scaffolding on the fourth floor exterior",scaffolding_shuttering,false
+Q06,"Moving 40-foot aluminum extension ladder near overhead power lines",electrical_hazard,false
+Q07,"Hoisting precast concrete wall panels with a mobile crane in wind",crane_lifting,false
+Q08,"Clearing a wood jam on a running table saw in the carpentry shop",machinery_operation,false
+Q09,"Dump truck reversing at night to unload asphalt into a highway paver",vehicle_traffic,false
+Q10,"Torch-cutting structural steel beams during warehouse demolition",demolition,false
+Q11,"Pouring concrete curb outdoors in 104 degree afternoon heat",environmental_heat,false
+Q12,"Welding steel pipe inside a confined tank that previously held fuel",confined_space_fire,false
+Q13,"Bolting steel roof girders 35 feet above concrete slab",steel_erection,false
+Q14,"Unloading bundles of drywall from a flatbed trailer using a forklift",material_handling,false
+Q15,"Spray painting exterior building fascia from a scissor lift",painting_finishing,false
+Q16,"Grinding concrete floor joints inside an unventilated basement",exposure_dust,false
+Q17,"Servicing hydraulic cylinder under raised bucket of a skid-steer loader",caught_in_maintenance,false
+Q18,"Doing some general construction site work tomorrow morning",vague,false
+Q19,"Baking a chocolate birthday cake in a home kitchen oven",out_of_domain,true
+Q20,"Updating Python dependencies and deploying a Kubernetes microservice",out_of_domain,true

@@ -1,0 +1,9 @@
+{
+  "total_cleaned_rows": 4825,
+  "dev_pool_rows": 4675,
+  "test_rows": 150,
+  "test_construction_coded_rows": 32,
+  "test_id_source": "sampled_random_seed_42",
+  "seed": 42,
+  "second_labeller_rows": 50
+}

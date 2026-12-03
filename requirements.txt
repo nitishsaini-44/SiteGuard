@@ -1,0 +1,21 @@
+pandas==2.3.3
+numpy==2.4.2
+pyarrow==23.0.0
+pydantic==2.12.5
+scikit-learn==1.8.0
+scipy==1.17.0
+rank-bm25==0.2.2
+sentence-transformers==5.4.1
+torch==2.11.0
+transformers==5.7.0
+fastapi==0.135.3
+uvicorn==0.44.0
+requests==2.32.3
+matplotlib==3.10.8
+seaborn==0.13.2
+pytest==9.2.0
+httpx==0.28.1
+
+# Optional (needed only when running src/extract_llm.py --backend hf in 4-bit on GPU):
+# accelerate>=0.30.0
+# bitsandbytes>=0.43.0

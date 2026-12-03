@@ -1,0 +1,14 @@
+{
+  "raw_file": "data\\raw\\OSHA HSE DATA_ALL ABSTRACTS 15-17_FINAL.csv",
+  "raw_rows": 4847,
+  "split_summary_nr_groups_merged": 2,
+  "split_fragment_rows_collapsed": 3,
+  "empty_narratives_dropped": 0,
+  "duplicate_narratives_dropped": 19,
+  "final_clean_rows": 4825,
+  "construction_coded_rows": 1076,
+  "fatal_rows": 2948,
+  "nonfatal_rows": 1877,
+  "date_min": "2015-07-01",
+  "date_max": "2017-08-10"
+}

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiteGuard | Pre-Task Safety Warning Console</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #dce3ec;
+      --header: #111827;
+      --amber: #f59e0b;
+      --amber-dark: #d97706;
+      --amber-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --ok: #059669;
+      --ok-soft: #d1fae5;
+      --info: #2563eb;
+      --info-soft: #dbeafe;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    /* Top Site Operations Bar */
+    .topbar {
+      background: var(--header);
+      color: #f8fafc;
+      padding: 14px 24px;
+      border-bottom: 4px solid var(--amber);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      background: var(--amber);
+      color: #111827;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 6px 10px;
+      border-radius: 8px;
+      text-transform: uppercase;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.ok { background: #10b981; }
+    .dot.err { background: #ef4444; }
+    .nav-link {
+      color: #fbbf24;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 8px;
+    }
+    .nav-link:hover { background: rgba(251, 191, 36, 0.12); }
+
+    /* Two-column Workspace */
+    .container {
+      max-width: 1340px;
+      margin: 22px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .card + .card { margin-top: 16px; }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    textarea, select, input[type="password"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+    textarea:focus, select:focus, input:focus {
+      outline: none;
+      border-color: var(--amber-dark);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    /* Preset Scenario Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:hover {
+      border-color: var(--amber-dark);
+      color: var(--ink);
+      background: var(--amber-soft);
+    }
+
+    .toggle-box {
+      margin-top: 14px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .toggle-row input { width: auto; accent-color: var(--amber-dark); }
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: 6px 0 0;
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 9px;
+      background: var(--amber);
+      color: #111827;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-primary:hover { background: #fbbf24; }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+    /* Controls Checklist */
+    .control-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .control-item input { margin-top: 3px; accent-color: var(--ok); }
+    .control-key {
+      display: inline-block;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      margin-right: 6px;
+    }
+    .cite-tag {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      margin-top: 3px;
+    }
+
+    /* Right Output Area */
+    .banner {
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      border: 1px solid;
+      font-size: 14px;
+    }
+    .banner.warn { background: var(--amber-soft); border-color: #f59e0b; color: #78350f; }
+    .banner.err  { background: var(--danger-soft); border-color: #ef4444; color: #7f1d1d; }
+    .banner.info { background: var(--info-soft); border-color: #60a5fa; color: #1e3a8a; }
+
+    .briefing-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-left: 4px solid var(--info);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      white-space: pre-line;
+    }
+
+    .match-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--amber);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .match-card.fatal { border-left-color: var(--danger); }
+
+    .match-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .match-id {
+      font-family: ui-monospace, Consolas, monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge.fatal { background: var(--danger-soft); color: var(--danger); }
+    .badge.nonfatal { background: var(--ok-soft); color: var(--ok); }
+    .badge.cause { background: #f1f5f9; color: #334155; }
+    .badge.score { background: var(--amber-soft); color: #92400e; }
+
+    .quote-block {
+      margin: 10px 0;
+      padding: 10px 14px;
+      background: var(--surface-alt);
+      border-left: 3px solid #94a3b8;
+      border-radius: 0 8px 8px 0;
+      font-style: italic;
+      font-size: 14px;
+      color: #1e293b;
+    }
+    .meta-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .meta-grid strong { color: var(--ink); }
+
+    .audit-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    pre.json-view {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 46px 24px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SiteGuard AI</span>
+      <div>
+        <h1>Pre-Task Construction Safety Warning Console</h1>
+        <p>FastAPI Backend • Grounded Hybrid Retrieval (BM25 + Local BGE) • OSHA 2015–2017</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill" id="health-pill"><span class="dot" id="health-dot"></span><span id="health-text">Checking API...</span></span>
+      <a class="nav-link" href="/docs" target="_blank">Swagger /docs</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Planner Input & Toolbox Checklist -->
+    <section>
+      <div class="card">
+        <div class="section-title">
+          <span>1. Tomorrow's Planned Task</span>
+        </div>
+        <label for="query-input">Describe the site activity (one sentence)</label>
+        <textarea id="query-input" rows="3">Setting up a 40-foot aluminum extension ladder near overhead 13.8 kV power lines</textarea>
+
+        <div class="chips" id="preset-chips">
+          <button type="button" class="chip" data-q="Setting up a 40-foot aluminum extension ladder near overhead 13.8 kV power lines" data-act="">Power Line + Ladder</button>
+          <button type="button" class="chip" data-q="Installing asphalt shingles on a steep residential roof near unguarded skylights" data-act="roofing">Roofing</button>
+          <button type="button" class="chip" data-q="Laying 12-inch sewer pipe inside an 8-foot deep trench next to an excavator" data-act="excavation_trenching">Trenching</button>
+          <button type="button" class="chip" data-q="Dump truck backing up at night to unload hot asphalt into a highway paver" data-act="vehicle_operation">Backing Truck</button>
+          <button type="button" class="chip" data-q="Updating Python dependencies and deploying a Kubernetes microservice" data-act="">OOD Refusal Test</button>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label for="activity-select">Activity Filter (optional)</label>
+            <select id="activity-select">
+              <option value="">All activities</option>
+            </select>
+          </div>
+          <div>
+            <label for="topk-input">Matches</label>
+            <input id="topk-input" type="number" min="1" max="5" value="3" />
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label for="mode-select">Retrieval Index Mode</label>
+          <select id="mode-select">
+            <option value="eval" selected>eval — Dev Pool Only (4,675 records, no test leakage)</option>
+            <option value="demo">demo — Full Corpus (4,825 records, dev + test)</option>
+          </select>
+          <p class="hint" id="mode-hint">First switch to 'demo' builds demo embeddings once (~1–2 min on CPU), then caches them.</p>
+        </div>
+
+        <div class="toggle-box">
+          <label class="toggle-row">
+            <input type="checkbox" id="use-llm-toggle" />
+            <span>Synthesize briefing via Groq (<code id="model-label">openai/gpt-oss-120b</code>)</span>
+          </label>
+          <p class="hint" id="groq-env-status">Checking server .env configuration...</p>
+          <p class="hint" id="privacy-hint">100% local/on-prem mode: deterministic verbatim quotes & controls.</p>
+        </div>
+
+        <button class="btn-primary" id="run-btn">Run Pre-Task Safety Check</button>
+      </div>
+
+      <div class="card" id="checklist-card" style="display:none;">
+        <div class="section-title">
+          <span>2. Morning Briefing Controls</span>
+          <span id="controls-count">0</span>
+        </div>
+        <div id="checklist-body"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Precedents, AI Summary & Grounding Audit -->
+    <section>
+      <div id="status-banner" style="display:none;"></div>
+
+      <div id="briefing-section" style="display:none;">
+        <div class="section-title"><span>Citation-Verified Briefing</span></div>
+        <div class="briefing-box" id="briefing-text"></div>
+      </div>
+
+      <div id="matches-container">
+        <div class="card empty-state">
+          <strong>Enter a planned task on the left and click "Run Pre-Task Safety Check".</strong>
+          <p class="hint">The backend retrieves the closest historical OSHA incidents via BM25 + BGE embeddings, enforces a low-similarity refusal threshold, and verifies every cited quote and control.</p>
+        </div>
+      </div>
+
+      <div class="audit-bar" id="audit-bar" style="display:none;">
+        <span id="audit-text"></span>
+        <button type="button" class="chip" id="toggle-json-btn">Show Raw JSON</button>
+      </div>
+      <pre class="json-view" id="raw-json" style="display:none;"></pre>
+    </section>
+  </main>
+
+  <script>
+    const queryEl = document.getElementById("query-input");
+    const activityEl = document.getElementById("activity-select");
+    const topkEl = document.getElementById("topk-input");
+    const modeEl = document.getElementById("mode-select");
+    const useLlmEl = document.getElementById("use-llm-toggle");
+    const groqEnvStatus = document.getElementById("groq-env-status");
+    const privacyHint = document.getElementById("privacy-hint");
+    const runBtn = document.getElementById("run-btn");
+    const statusBanner = document.getElementById("status-banner");
+    const briefingSection = document.getElementById("briefing-section");
+    const briefingText = document.getElementById("briefing-text");
+    const matchesContainer = document.getElementById("matches-container");
+    const checklistCard = document.getElementById("checklist-card");
+    const checklistBody = document.getElementById("checklist-body");
+    const controlsCount = document.getElementById("controls-count");
+    const auditBar = document.getElementById("audit-bar");
+    const auditText = document.getElementById("audit-text");
+    const toggleJsonBtn = document.getElementById("toggle-json-btn");
+    const rawJsonEl = document.getElementById("raw-json");
+
+    function esc(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function loadMetaAndHealth() {
+      try {
+        const [hResp, mResp] = await Promise.all([fetch("/health"), fetch("/meta")]);
+        if (hResp.ok) {
+          const h = await hResp.json();
+          document.getElementById("health-dot").classList.add("ok");
+          document.getElementById("health-text").textContent = `API OK • mode=${modeEl.value}`;
+        }
+        if (mResp.ok) {
+          const m = await mResp.json();
+          if (m.default_mode) {
+            modeEl.value = m.default_mode;
+            document.getElementById("health-text").textContent = `API OK • mode=${modeEl.value}`;
+          }
+          document.getElementById("model-label").textContent = m.default_groq_model;
+          groqEnvStatus.textContent = m.groq_configured
+            ? "Server .env key detected (GROQ_API_KEY loaded)."
+            : "GROQ_API_KEY not found in .env (set it in .env to enable Groq synthesis).";
+          groqEnvStatus.style.color = m.groq_configured ? "#059669" : "#b45309";
+          for (const act of m.activities) {
+            const opt = document.createElement("option");
+            opt.value = act;
+            opt.textContent = act;
+            activityEl.appendChild(opt);
+          }
+        }
+      } catch (err) {
+        document.getElementById("health-dot").classList.add("err");
+        document.getElementById("health-text").textContent = "API unreachable";
+      }
+    }
+
+    modeEl.addEventListener("change", () => {
+      document.getElementById("health-text").textContent = `API OK • mode=${modeEl.value}`;
+    });
+
+    useLlmEl.addEventListener("change", () => {
+      const on = useLlmEl.checked;
+      privacyHint.textContent = on
+        ? "Groq sends the 3 retrieved narratives to Groq cloud using .env; output is checked by the local verifier."
+        : "100% local/on-prem mode: deterministic verbatim quotes & controls.";
+    });
+
+    document.querySelectorAll("#preset-chips .chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        queryEl.value = btn.dataset.q || "";
+        activityEl.value = btn.dataset.act || "";
+      });
+    });
+
+    toggleJsonBtn.addEventListener("click", () => {
+      const hidden = rawJsonEl.style.display === "none";
+      rawJsonEl.style.display = hidden ? "block" : "none";
+      toggleJsonBtn.textContent = hidden ? "Hide Raw JSON" : "Show Raw JSON";
+    });
+
+    async function runWarningCheck() {
+      const query = queryEl.value.trim();
+      if (query.length < 3) {
+        statusBanner.className = "banner warn";
+        statusBanner.textContent = "Please enter at least 3 characters describing tomorrow's activity.";
+        statusBanner.style.display = "block";
+        return;
+      }
+
+      runBtn.disabled = true;
+      runBtn.textContent = "Searching OSHA Precedents...";
+      statusBanner.style.display = "none";
+      briefingSection.style.display = "none";
+      rawJsonEl.style.display = "none";
+      toggleJsonBtn.textContent = "Show Raw JSON";
+
+      const payload = {
+        query,
+        mode: modeEl.value,
+        activity: activityEl.value || null,
+        top_k: Number(topkEl.value) || 3,
+        use_llm: useLlmEl.checked,
+      };
+
+      try {
+        const resp = await fetch("/warn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || `HTTP ${resp.status}`);
+        }
+
+        rawJsonEl.textContent = JSON.stringify(data, null, 2);
+        auditBar.style.display = "flex";
+
+        if (data.status !== "ok") {
+          statusBanner.className = "banner warn";
+          statusBanner.innerHTML = `<strong>Refusal Guardrail Triggered:</strong> ${esc(data.message)}`;
+          statusBanner.style.display = "block";
+          checklistCard.style.display = "none";
+          matchesContainer.innerHTML = "";
+          auditText.textContent = "No close historical matches — refused to prevent hallucinated advice.";
+          return;
+        }
+
+        if (useLlmEl.checked) {
+          briefingText.textContent = data.verified_briefing
+            ? data.verified_briefing
+            : "LLM returned no statements that passed the citation verifier; showing grounded records below.";
+          briefingSection.style.display = "block";
+        }
+
+        // Render preventive controls checklist
+        checklistBody.innerHTML = "";
+        controlsCount.textContent = `${data.controls_summary.length} controls`;
+        for (const c of data.controls_summary) {
+          const item = document.createElement("label");
+          item.className = "control-item";
+          item.innerHTML = `
+            <input type="checkbox" />
+            <div>
+              <span class="control-key">${esc(c.missing_control)}</span>
+              <span>${esc(c.recommended_action)}</span>
+              <span class="cite-tag">Cited: ${esc(c.supporting_record_ids.join(", "))}</span>
+            </div>
+          `;
+          checklistBody.appendChild(item);
+        }
+        checklistCard.style.display = "block";
+
+        // Render top-k match cards
+        matchesContainer.innerHTML = "";
+        data.matches.forEach((m, idx) => {
+          const card = document.createElement("article");
+          card.className = `match-card ${m.is_fatal ? "fatal" : ""}`;
+          const sevBadge = m.is_fatal
+            ? `<span class="badge fatal">Fatal</span>`
+            : `<span class="badge nonfatal">${esc(m.degree_of_injury)}</span>`;
+          card.innerHTML = `
+            <div class="match-head">
+              <div class="match-id">#${idx + 1} • ${esc(m.record_id)} <span style="font-weight:400;color:var(--muted);">(${esc(m.event_date)})</span></div>
+              <div class="badges">
+                ${sevBadge}
+                <span class="badge cause">${esc(m.cause)}</span>
+                <span class="badge score">Score ${Number(m.hybrid_score).toFixed(3)}</span>
+              </div>
+            </div>
+            <div class="quote-block">"${esc(m.quote)}"</div>
+            <div class="meta-grid">
+              <span><strong>Activity:</strong> ${esc(m.activity)}</span>
+              <span><strong>Equipment:</strong> ${esc(m.equipment_normalized)} (${esc(m.equipment_text)})</span>
+              <span><strong>Missing Control:</strong> ${esc(m.missing_control)}</span>
+              <span><strong>Dense:</strong> ${Number(m.dense_score).toFixed(3)} | <strong>BM25:</strong> ${Number(m.bm25_score).toFixed(2)}</span>
+            </div>
+          `;
+          matchesContainer.appendChild(card);
+        });
+
+        const vr = data.verifier_report || { kept_count: 0, dropped_count: 0 };
+        auditText.textContent = `Grounding verifier: kept ${vr.kept_count} verified statement(s), dropped ${vr.dropped_count}.`;
+      } catch (err) {
+        statusBanner.className = "banner err";
+        statusBanner.innerHTML = `<strong>Request Error:</strong> ${esc(err.message)}`;
+        statusBanner.style.display = "block";
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "Run Pre-Task Safety Check";
+      }
+    }
+
+    runBtn.addEventListener("click", runWarningCheck);
+    loadMetaAndHealth();
+  </script>
+</body>
+</html>

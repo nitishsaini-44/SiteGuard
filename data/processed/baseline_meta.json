@@ -1,0 +1,18 @@
+{
+  "dev_pool_rows": 4675,
+  "test_rows": 150,
+  "weak_label_source": "dev_pool['Event type'] -> EVENT_TYPE_TO_CAUSE_WEAK",
+  "weak_label_class_counts": {
+    "fall_from_height": 1144,
+    "struck_by": 1094,
+    "caught_in_between": 1089,
+    "other_unclear": 943,
+    "electrocution": 191,
+    "fall_same_level": 124,
+    "exposure_harmful_substance_env": 86,
+    "overexertion_ergonomic": 4
+  },
+  "weak_label_5fold_cv_accuracy": 0.784,
+  "weak_label_5fold_cv_macro_f1": 0.6513,
+  "model_path": "data\\processed\\tfidf_cause_model.pkl"
+}

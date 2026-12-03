@@ -1,0 +1,13 @@
+activity,cause,count,fatal_count,fatal_or_hosp_count,fatal_share,fatal_or_hosp_narrative_share,fatal_ci95_low,fatal_ci95_high
+other,electrocution,26,24,26,0.9231,1.0,0.7586,0.9786
+vehicle_operation,struck_by,35,32,33,0.9143,0.9429,0.7762,0.9704
+electrical_work,electrocution,30,25,28,0.8333,0.9333,0.6644,0.9266
+other,other_unclear,49,38,45,0.7755,0.9184,0.6412,0.8698
+painting_finishing,fall_from_height,27,20,27,0.7407,1.0,0.5532,0.8683
+scaffolding_shuttering,fall_from_height,96,71,90,0.7396,0.9375,0.6438,0.8169
+excavation_trenching,struck_by,57,41,54,0.7193,0.9474,0.5917,0.8192
+excavation_trenching,caught_in_between,28,20,28,0.7143,1.0,0.5294,0.8475
+roofing,fall_from_height,203,142,193,0.6995,0.9507,0.6332,0.7584
+other,struck_by,76,53,72,0.6974,0.9474,0.5867,0.7891
+other,fall_from_height,169,106,160,0.6272,0.9467,0.5522,0.6965
+other,caught_in_between,21,12,16,0.5714,0.7619,0.3655,0.7553
