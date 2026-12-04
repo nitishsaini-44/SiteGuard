@@ -18,9 +18,9 @@ pip install -r requirements.txt
 # 2. Clean raw CSV (data/raw/OSHA HSE DATA_ALL ABSTRACTS 15-17_FINAL.csv), create blinded split, & run baselines
 python -m src.clean && python -m src.split && python -m src.baseline
 
-# 3. Run open-weight LLM extraction (via local Ollama, or HuggingFace 4-bit on GPU)
+# 3. Run open-weight LLM extraction (via local Ollama, or notebooks/colab_run.ipynb on free Colab T4 GPU)
 python -m src.extract_llm --backend ollama --model qwen2.5:7b-instruct
-# Or on a Colab/Kaggle T4 GPU: python -m src.extract_llm --backend hf --model Qwen/Qwen2.5-7B-Instruct
+# Or on Colab/Kaggle T4 GPU: python -m src.extract_llm --backend hf --model Qwen/Qwen2.5-7B-Instruct
 
 # 4. Evaluate extraction & build Task 3 risk tables/heatmaps (after filling labelling/my_150_labels.csv)
 python -m src.evaluate && python -m src.analysis_risk --min-count 20
@@ -72,6 +72,8 @@ python -m src.warn "Shuttering for a bridge pier at 8 m height with a crane work
 ├── results/                        # Tables, heatmaps, error CSVs, comparison charts (baseline preview currently generated)
 ├── tests/
 │   └── test_verifier_and_schema.py # Unit tests for Pydantic validation, retry, leakage guard, & verifier
+├── notebooks/
+│   └── colab_run.ipynb             # End-to-end 4-bit LLM extraction & evaluation on free Colab T4 GPU
 └── slides/
     └── outline.md                  # 15-slide presentation outline with speaker notes
 ```
