@@ -15,7 +15,9 @@ matplotlib==3.10.8
 seaborn==0.13.2
 pytest==9.2.0
 httpx==0.28.1
+tqdm>=4.66.0
 
-# Optional (needed only when running src/extract_llm.py --backend hf in 4-bit on GPU):
-# accelerate>=0.30.0
+# Optional (needed only when running src/extract_llm.py on GPU):
+# vllm>=0.6.0        # fast batched inference + prefix caching (--backend vllm)
+# accelerate>=0.30.0 # HuggingFace 4-bit (--backend hf)
 # bitsandbytes>=0.43.0

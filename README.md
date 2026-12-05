@@ -75,9 +75,7 @@ python -m src.warn "Shuttering for a bridge pier at 8 m height with a crane work
 ├── tests/
 │   └── test_verifier_and_schema.py # Unit tests for Pydantic validation, retry, leakage guard, & verifier
 ├── notebooks/
-│   └── colab_run.ipynb             # End-to-end 4-bit LLM extraction & evaluation on free Colab T4 GPU
-└── slides/
-    └── outline.md                  # 15-slide presentation outline with speaker notes
+│   └── colab_run.ipynb             # End-to-end vLLM extraction & evaluation on free Colab T4 GPU
 ```
 
 ---
@@ -199,4 +197,4 @@ Our own construction sites record near-misses in mixed English, Hindi, and Marat
 
 ## AI Tools Used Statement
 
-- **Antigravity AI Coding Assistant (Google DeepMind):** Used to scaffold the Python package (`src/`), design `docs/labelling_guide.md`, write `tests/test_verifier_and_schema.py`, and draft `README.md` / `slides/outline.md`. All cleaning, baseline training, retrieval index builds, and unit tests were executed locally and verified against real tool outputs.
+- **Antigravity AI Coding Assistant (Google DeepMind):** Used to scaffold the Python package (`src/`), design `docs/labelling_guide.md`, write `tests/test_verifier_and_schema.py`, and draft `README.md`. All cleaning, baseline training, retrieval index builds, and unit tests were executed locally and verified against real tool outputs.
