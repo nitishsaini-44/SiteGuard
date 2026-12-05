@@ -1,0 +1,12 @@
+activity,cause,count,fatal_count,fatal_or_hosp_count,fatal_share,fatal_or_hosp_narrative_share,fatal_ci95_low,fatal_ci95_high
+vehicle_operation,vehicle_traffic_incident,32,30,32,0.9375,1.0,0.7985,0.9827
+electrical_work,electrocution,37,34,36,0.9189,0.973,0.787,0.972
+demolition,caught_in_between,21,18,20,0.8571,0.9524,0.6536,0.9502
+excavation_trenching,caught_in_between,72,53,69,0.7361,0.9583,0.6242,0.8241
+other,other_unclear,26,19,26,0.7308,1.0,0.5392,0.863
+material_handling,fall_from_height,68,48,65,0.7059,0.9559,0.5889,0.8008
+roofing,fall_from_height,187,130,179,0.6952,0.9572,0.6258,0.7567
+scaffolding_shuttering,fall_from_height,164,110,155,0.6707,0.9451,0.5956,0.738
+material_handling,struck_by,20,13,19,0.65,0.95,0.4329,0.8188
+material_handling,caught_in_between,39,19,34,0.4872,0.8718,0.3387,0.638
+machinery_equipment_operation,caught_in_between,20,9,16,0.45,0.8,0.2582,0.6579

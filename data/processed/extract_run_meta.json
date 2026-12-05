@@ -1,0 +1,12 @@
+{
+  "backend": "vllm",
+  "model_name": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+  "load_in_4bit": null,
+  "total_records": 4825,
+  "cache_hits": 10,
+  "newly_processed": 4815,
+  "retries_total": 538,
+  "failures": 211,
+  "runtime_seconds": 1688.2,
+  "hardware": "Tesla T4 (CUDA)"
+}

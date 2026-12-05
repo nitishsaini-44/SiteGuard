@@ -4,3 +4,7 @@ Rule Baseline,activity,150,0.6267,0.4263,
 Rule Baseline,equipment_normalized,150,0.4933,0.6313,0.5433
 Rule Baseline,missing_control,150,0.5067,0.2639,
 TF-IDF + LR (weak labels),cause,150,0.6933,0.6137,
+Open-Weight LLM,cause,150,0.6267,0.4735,
+Open-Weight LLM,activity,150,0.54,0.4492,
+Open-Weight LLM,equipment_normalized,150,0.5467,0.4945,0.57
+Open-Weight LLM,missing_control,150,0.5667,0.4491,

@@ -1,5 +1,7 @@
 {
   "n_test": 150,
   "human_vs_coded_event_type_agreement": 0.64,
+  "llm_vs_coded_event_type_agreement": 0.5533,
+  "llm_electrocution_recall_on_coded_nature": 0.75,
   "nonfatal_rows_mentioning_hospital_share": 0.6667
 }

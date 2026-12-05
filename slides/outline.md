@@ -73,7 +73,7 @@ Be transparent about where human annotators disagree—typically `missing_contro
 ## Slide 6: System Architecture (On-Prem, Open-Weight)
 **Title:** End-to-End Architecture: Extraction + Grounded Retrieval
 **Key Bullets:**
-- **Offline Extraction:** `Qwen2.5-7B-Instruct` (4-bit NF4 via `transformers` on T4 GPU, or local `ollama`) + Pydantic schema validation (`1` retry on invalid JSON) + JSONL disk cache.
+- **Offline Extraction:** `Qwen/Qwen2.5-7B-Instruct-AWQ` via **vLLM** (`dtype="float16"`, `enable_prefix_caching=True`, `--batch-size 64`, `tqdm` progress) on Colab T4 GPU (also supports HF 4-bit & local `ollama`) + Pydantic schema validation (`1` retry on invalid JSON) + JSONL disk cache.
 - **Baselines (Dev-only):** Regex/keyword dictionary + Word/Char TF-IDF + Logistic Regression trained on weak `Event type` labels.
 - **Pre-Task Retrieval & Grounding:** Hybrid search (`BM25Okapi` + `BAAI/bge-small-en-v1.5` cosine, $\alpha = 0.65$) $\rightarrow$ low-similarity refusal gate (`max_dense < 0.59`) $\rightarrow$ verbatim quote extractor + optional Groq `openai/gpt-oss-120b` briefing + local citation verifier.
 - **Serving:** FastAPI (`/`, `/meta`, `/warn`, `/health`) with SiteGuard Web Console (`eval` / `demo` mode selector + `.env` key loader), CLI (`python -m src.warn`), and `Dockerfile`.
@@ -87,10 +87,10 @@ Show how each module (`clean.py`, `split.py`, `baseline.py`, `extract_llm.py`, `
 ## Slide 7: LLM Extraction Approach
 **Title:** Structured Extraction with Open-Weight LLMs (`src/extract_llm.py`)
 **Key Bullets:**
-- Model: `Qwen2.5-7B-Instruct` (`temperature = 0.0`, 4-bit NF4 on Colab T4 GPU; Ollama JSON-schema mode supported locally).
-- Prompting: System rules + **4 verified few-shot examples from `dev_pool` only** (`assert_no_test_leakage` enforced).
+- Model: `Qwen/Qwen2.5-7B-Instruct-AWQ` via `vLLM` (`temperature = 0.0`, `dtype="float16"`, `max_model_len=2048`, `enable_prefix_caching=True`, `--batch-size 64` on Colab `Tesla T4 (CUDA)`; HF 4-bit & Ollama JSON-schema mode also supported).
+- Prompting: System rules + **4 verified few-shot examples from `dev_pool` only** (`assert_no_test_leakage` enforced), cached once via vLLM prefix caching across all 4,825 prompts.
 - Reliability: Strict `AccidentExtraction` Pydantic validator (`extra="forbid"`, enum constraints, `none` exclusivity) + automatic error-feedback retry (max 1 retry) + JSONL caching.
-- Observed runtime & failure rate: `[FILL runtime_seconds, hardware, retries_total, failures from extract_run_meta.json]`.
+- Observed runtime & failure rate (`data/processed/extract_run_meta.json`): **`1,688.2s` (~28.1 min)** on `Tesla T4 (CUDA)` for `4,825` records (`10` cache hits + `4,815` newly processed), **`538`** retries, **`211`** validation fallbacks (**`95.6%`** strict schema pass rate).
 
 **Speaker Notes:**
 Explain why constrained JSON + Pydantic validation + 1 retry prevents silent downstream failures in `analysis_risk.py` and `retrieval.py`.
@@ -114,11 +114,11 @@ Highlight the exact observed 5-fold weak-label CV numbers (`78.4%` accuracy, `0.
 **Title:** Test Set Evaluation (`n = 150`) & Error Analysis (`src/evaluate.py`)
 **Key Bullets:**
 - Comparison Table (`results/comparison_table.csv` & `results/comparison_chart.png`):
-  - `cause` (Acc / Macro-F1): Rule `0.4933 / 0.4352` | TF-IDF `0.6933 / 0.6137` | LLM `[FILL]`
-  - `activity` (Acc / Macro-F1): Rule `0.6267 / 0.4263` | LLM `[FILL]`
-  - `equipment_normalized` (Exact / Macro-F1 / Jaccard): Rule `0.4933 / 0.6313 / 0.5433` | LLM `[FILL]`
-  - `missing_control` (Acc / Macro-F1): Rule `0.5067 / 0.2639` | LLM `[FILL]`
-- Error Analysis (`results/error_analysis_baseline.csv` + `results/error_analysis_llm.csv`): `[FILL top error takeaways after categorizing]`.
+  - `cause` (Acc / Macro-F1): Rule `0.4933 / 0.4352` | TF-IDF **`0.6933 / 0.6137`** | LLM `0.6267 / 0.4735`
+  - `activity` (Acc / Macro-F1): Rule **`0.6267`** `/ 0.4263` | LLM `0.5400` / **`0.4492`**
+  - `equipment_normalized` (Exact / Macro-F1 / Jaccard): Rule `0.4933 / 0.6313 / 0.5433` | LLM **`0.5467`** `/ 0.4945 /` **`0.5700`**
+  - `missing_control` (Acc / Macro-F1): Rule `0.5067 / 0.2639` | LLM **`0.5667 / 0.4491`**
+- Error Analysis (`results/cause_per_class.csv` & `results/error_analysis_llm.csv`): LLM excels on `fall_from_height` (`0.8889` F1) and `caught_in_between` (`0.7636` F1), but under-recalls `vehicle_traffic_incident` (`0.2308` recall, `1.0000` precision) by labelling backing/mobile-equipment incidents (e.g., bulldozer, fork truck, riding mower) as `struck_by` or `caught_in_between`.
 
 **Speaker Notes:**
 Present `results/cause_confusion_matrix.png` and walk through 2 concrete error examples showing where the LLM beats keyword rules (e.g., negation/context, multi-step causal chains like shock-then-fall) and where errors remain.
@@ -129,8 +129,9 @@ Present `results/cause_confusion_matrix.png` and walk through 2 concrete error e
 **Title:** Final Post-Build Check Against Blinded `test_coded.csv`
 **Key Bullets:**
 - Guarded execution (`--consistency-check --confirm-system-finished`) run **only after** all models and indices were frozen.
-- Agreement vs. OSHA `Event type` (mapped): Human gold = `[FILL]`, LLM = `[FILL]`.
-- Electrocution recall on coded `Nature of Injury == Electrocution`: `[FILL]`.
+- Agreement vs. OSHA `Event type` (mapped, `n_test = 150`): Human gold = **`0.6400`** (`64.0%`), LLM = **`0.5533`** (`55.33%`).
+- Electrocution recall on coded `Nature of Injury == Electrocution`: **`0.7500`** (`75.0%`).
+- Nonfatal rows mentioning `"hospital"` in narrative (`test_coded.csv`): **`0.6667`** (`66.7%`).
 - Coded-field noise discovered during audit:
   - OSHA `Degree of Injury == Nonfatal` hides hospitalizations (`~64.4%` of raw nonfatal narratives actually mention `"hospital"`).
   - OSHA `Event type` merges road/backing vehicle fatalities into `Struck-by` or `Other`, and `Human Factor` is `~38%` `"Other"`.
@@ -145,8 +146,9 @@ Make the key point: disagreements with OSHA's legacy coded fields do not automat
 **Key Bullets:**
 - Built on all `4,825` records (and separate `1,076` construction-coded view), reporting **Fatality Share** (`Degree of Injury == Fatal`) with **Wilson 95% confidence intervals** and **`n >= 20` cell threshold**.
 - Visuals: `results/activity_cause_heatmap.png` and `results/activity_cause_ranked_n20.csv`.
-- Top high-fatality cells (`n >= 20`) from LLM extraction: `[FILL top 4 pairs with count, fatal%, and 95% Wilson CI]`.
-- *(Note from baseline preview on dev+test: `machinery_equipment_operation × caught_in_between` has the highest volume of nonfatal amputations, whereas `excavation_trenching` and `fall_from_height` / `electrocution` carry substantially higher fatality shares.)*
+- Top high-fatality cells (`n >= 20`) from LLM extraction (`results/activity_cause_ranked_n20.csv`):
+  - Overall (`4,825` records): `vehicle_operation × vehicle_traffic_incident` (`n = 178`, **`92.13%`** fatal, CI `[87.2%, 95.3%]`), `material_handling × electrocution` (`n = 34`, **`91.18%`**), `vehicle_operation × struck_by` (`n = 60`, **`90.00%`**), `demolition × struck_by` (`n = 27`, **`88.89%`**).
+  - Construction-only (`1,076` records, `results/activity_cause_ranked_n20_construction.csv`): `vehicle_operation × vehicle_traffic_incident` (`n = 32`, **`93.75%`**), `electrical_work × electrocution` (`n = 37`, **`91.89%`**), `demolition × caught_in_between` (`n = 21`, **`85.71%`**), `excavation_trenching × caught_in_between` (`n = 72`, **`73.61%`**), `roofing × fall_from_height` (`n = 187`, **`69.52%`**), `scaffolding_shuttering × fall_from_height` (`n = 164`, **`67.07%`**).
 
 **Speaker Notes:**
 Emphasize why `n >= 20` and Wilson CIs prevent tiny noisy cells (e.g., 2/2 = 100%) from misleading management.

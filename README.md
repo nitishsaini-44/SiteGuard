@@ -20,7 +20,9 @@ python -m src.clean && python -m src.split && python -m src.baseline
 
 # 3. Run open-weight LLM extraction (via local Ollama, or notebooks/colab_run.ipynb on free Colab T4 GPU)
 python -m src.extract_llm --backend ollama --model qwen2.5:7b-instruct
-# Or on Colab/Kaggle T4 GPU: python -m src.extract_llm --backend hf --model Qwen/Qwen2.5-7B-Instruct
+# Or on Colab T4 GPU (fast batched vLLM + prefix caching):
+# python -m src.extract_llm --backend vllm --model Qwen/Qwen2.5-7B-Instruct-AWQ --batch-size 64
+# Or HuggingFace 4-bit: python -m src.extract_llm --backend hf --model Qwen/Qwen2.5-7B-Instruct
 
 # 4. Evaluate extraction & build Task 3 risk tables/heatmaps (after filling labelling/my_150_labels.csv)
 python -m src.evaluate && python -m src.analysis_risk --min-count 20
@@ -58,7 +60,7 @@ python -m src.warn "Shuttering for a bridge pier at 8 m height with a crane work
 │   ├── split.py                    # Blinded dev/test split + leakage guards
 │   ├── agreement.py                # Inter-annotator percent agreement & Cohen's kappa
 │   ├── baseline.py                 # Rule/regex baseline & TF-IDF (word+char) + LR weak-label baseline
-│   ├── extract_llm.py              # Open-weight LLM extractor (Ollama & HF 4-bit) + Pydantic retry + JSONL cache
+│   ├── extract_llm.py              # Open-weight LLM extractor (Ollama, HF 4-bit, or vLLM) + Pydantic retry + JSONL cache + tqdm
 │   ├── evaluate.py                 # Field-by-field metrics, confusion matrix, error export, guarded consistency check
 │   ├── analysis_risk.py            # Activity x Cause fatality share, Wilson 95% CI, n>=20 heatmap
 │   ├── retrieval.py                # Hybrid BM25 + BAAI/bge-small-en-v1.5 retriever (dev-only eval vs demo)
@@ -101,10 +103,10 @@ python -m src.warn "Shuttering for a bridge pier at 8 m height with a crane work
 ## Models, Hardware & Runtime
 
 - **Local Development Hardware (observed):** Windows, `Intel(R) HD Graphics 620` (CPU-only, `CUDA = False`), `7.91 GB` RAM.
-- **Open-Weight LLM Extractor (`src/extract_llm.py`):**
-  - Default HF 4-bit GPU model: `Qwen/Qwen2.5-7B-Instruct` (4-bit NF4 via `bitsandbytes`, `do_sample=False`).
-  - Default local Ollama model: `qwen2.5:7b-instruct` (`temperature=0.0`, JSON schema enforcement).
-  - Runtime & GPU metrics: `[PENDING — run src.extract_llm on GPU/Ollama and copy data/processed/extract_run_meta.json values here]`.
+- **Open-Weight LLM Extractor (`src/extract_llm.py` -> `data/processed/extract_run_meta.json`):**
+  - Colab T4 GPU production run (`--backend vllm`): `Qwen/Qwen2.5-7B-Instruct-AWQ` (`dtype="float16"`, `max_model_len=2048`, `enable_prefix_caching=True`, `--batch-size 64`, `temperature=0.0`).
+  - Also supports `--backend hf` (`Qwen/Qwen2.5-7B-Instruct`, 4-bit NF4 via `bitsandbytes`) and local `--backend ollama` (`qwen2.5:7b-instruct`).
+  - **Observed Full Extraction Run (`4,825` records on `Tesla T4 (CUDA)`):** `1,688.2s` (~28.1 min), `10` cache hits + `4,815` newly processed, `538` automatic schema retries, `211` validation fallbacks (`95.6%` strict Pydantic pass rate).
 - **Local Retrieval Embeddings & Grounded Warning (`src/retrieval.py`, `src/warn.py`, `src/app.py`):**
   - Retrieval: `BAAI/bge-small-en-v1.5` (`sentence-transformers==5.4.1`) + `BM25Okapi` (`rank-bm25==0.2.2`), $\alpha = 0.65$ dense weight, low-similarity refusal gate at `max_dense < 0.59`.
   - Retrieval modes selectable per request in the SiteGuard UI and `/warn`: `eval` (dev pool only, `4,675` records) or `demo` (full corpus, `4,825` records).
@@ -133,15 +135,23 @@ Executed `python -m src.agreement` on `labelling/my_150_labels.csv` and `labelli
 | Model | `cause` Acc / F1 | `activity` Acc / F1 | `equipment` Exact / F1 (Jaccard) | `missing_control` Acc / F1 |
 | :--- | :---: | :---: | :---: | :---: |
 | Rule / Regex Baseline | `0.4933` / `0.4352` | `0.6267` / `0.4263` | `0.4933` / `0.6313` (`0.5433`) | `0.5067` / `0.2639` |
-| TF-IDF + LR (weak labels) | `0.6933` / `0.6137` | N/A | N/A | N/A |
-| `Qwen2.5-7B-Instruct` (4-bit) | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` |
+| TF-IDF + LR (weak labels) | **`0.6933`** / **`0.6137`** | N/A | N/A | N/A |
+| `Qwen2.5-7B-Instruct-AWQ` (`vllm`) | `0.6267` / `0.4735` | `0.5400` / `0.4492` | **`0.5467`** / `0.4945` (**`0.5700`**) | **`0.5667`** / **`0.4491`** |
+
+- **Key Takeaway:** The open-weight LLM beats the rule baseline on `cause` (`0.6267` vs. `0.4933`), `equipment_normalized` exact match (`0.5467` vs. `0.4933`) & Jaccard (`0.5700` vs. `0.5433`), and `missing_control` (`0.5667` vs. `0.5067`, Macro-F1 `0.4491` vs. `0.2639`), while weak-label TF-IDF + LR remains strongest on `cause` (`0.6933` / `0.6137`). On `cause_per_class.csv`, the LLM achieves `0.8889` F1 on `fall_from_height` and `0.7636` F1 on `caught_in_between`, but under-recalls `vehicle_traffic_incident` (`0.2308` recall, `1.0000` precision), often labelling backing/mobile-equipment incidents as `struck_by` or `caught_in_between` (`results/error_analysis_llm.csv`).
 
 ### 3. Guarded Consistency Check vs. `test_coded.csv`
-Run `python -m src.evaluate --consistency-check --confirm-system-finished` **only after** everything above is complete:
-- Human gold vs. mapped OSHA `Event type`: `[PENDING]`
-- LLM vs. mapped OSHA `Event type`: `[PENDING]`
+Executed `python -m src.evaluate --consistency-check --confirm-system-finished` (`results/consistency_summary.json`, `n_test = 150`):
+- Human gold vs. mapped OSHA `Event type` agreement: **`0.6400`** (`64.0%`)
+- Open-weight LLM vs. mapped OSHA `Event type` agreement: **`0.5533`** (`55.33%`)
+- LLM `electrocution` recall on coded `Nature of Injury == Electrocution`: **`0.7500`** (`75.0%`)
+- Nonfatal rows mentioning `"hospital"` in narrative: **`0.6667`** (`66.7%`)
 
-### 4. Retrieval Evaluation (`20` queries on dev-only index, `eval/queries.csv`)
+### 4. Task 3 Activity × Cause Risk Heatmaps (`n >= 20`, Wilson 95% CI)
+- **All Records (`n = 4,825`, `results/activity_cause_ranked_n20.csv`):** Top fatality-share pairs are `vehicle_operation × vehicle_traffic_incident` (`n = 178`, `92.13%` fatal, CI `[87.2%, 95.3%]`), `material_handling × electrocution` (`n = 34`, `91.18%` fatal), `vehicle_operation × struck_by` (`n = 60`, `90.00%` fatal), and `demolition × struck_by` (`n = 27`, `88.89%` fatal).
+- **Construction-Only (`n = 1,076`, `results/activity_cause_ranked_n20_construction.csv`):** Top pairs are `vehicle_operation × vehicle_traffic_incident` (`n = 32`, `93.75%` fatal, CI `[79.9%, 98.3%]`), `electrical_work × electrocution` (`n = 37`, `91.89%` fatal), `demolition × caught_in_between` (`n = 21`, `85.71%` fatal), `excavation_trenching × caught_in_between` (`n = 72`, `73.61%` fatal), `roofing × fall_from_height` (`n = 187`, `69.52%` fatal), and `scaffolding_shuttering × fall_from_height` (`n = 164`, `67.07%` fatal).
+
+### 5. Retrieval Evaluation (`20` queries on dev-only index, `eval/queries.csv`)
 Run `python -m src.eval_queries --score` after filling `relevance_0_1_2` in `eval/query_judgements.csv` (currently pre-populated with `56` rows: `18` matched queries $\times$ `3` results + `2` out-of-domain refusals):
 - Precision@3 (strict `== 2`): `[PENDING]` | Precision@3 (lenient `>= 1`): `[PENDING]`
 - Mean relevance (`0–2`): `[PENDING]` | Out-of-domain refusal (`Q19`, `Q20`): **2/2 refused** (`system_refused=True`, `max_dense < 0.59`)
@@ -150,7 +160,7 @@ Run `python -m src.eval_queries --score` after filling `relevance_0_1_2` in `eva
   2. `Q16` (*"Grinding concrete floor joints inside an unventilated basement"*): Retrieved **basement floor-opening falls** (`OSHA-220919898`, `OSHA-220823405`) instead of dust/fume exposure because `"concrete"` + `"basement"` dominated over `"grinding"` / `"unventilated"`.
   3. `Q18` (*"Doing some general construction site work..."*): Vague query cleared `0.59` (`max_dense = 0.6126`) and returned 3 generic construction narratives rather than refusing.
 
-### 5. Automated Unit Tests
+### 6. Automated Unit Tests
 - `python -m pytest -v` (`tests/test_verifier_and_schema.py`): **15/15 tests passed** (Pydantic strict enums, `none` exclusivity, markdown JSON fence stripping, retry-once recovery, failure logging, test-leakage assertion, verbatim quote substring check, citation verifier sentence dropping, Groq `openai/gpt-oss-120b` synthesis & `.env` loading, FastAPI HTML/`/meta` routes, inter-annotator agreement, Wilson CI bounds, and query scoring).
 
 ---
