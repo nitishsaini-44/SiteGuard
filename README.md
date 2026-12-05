@@ -194,7 +194,3 @@ Our own construction sites record near-misses in mixed English, Hindi, and Marat
 5. **Measuring Improvement:** Track per-field macro-F1 on the held-out 100-record EN/HI/MR test set and Precision@3 on 20 bilingual site queries before replacing the zero-shot/few-shot baseline.
 
 ---
-
-## AI Tools Used Statement
-
-- **Antigravity AI Coding Assistant (Google DeepMind):** Used to scaffold the Python package (`src/`), design `docs/labelling_guide.md`, write `tests/test_verifier_and_schema.py`, and draft `README.md`. All cleaning, baseline training, retrieval index builds, and unit tests were executed locally and verified against real tool outputs.
