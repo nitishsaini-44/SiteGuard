@@ -1,4 +1,4 @@
-"""Open-weight LLM structured extractor (Ollama local or HuggingFace 4-bit).
+"""Open-weight LLM structured extractor (Ollama local, HuggingFace 4-bit, or vLLM).
 
 Extracts cause, activity, equipment_normalized, equipment_text, and
 missing_control from OSHA accident narratives using strict Pydantic validation,
@@ -19,6 +19,12 @@ from typing import Any
 import pandas as pd
 import requests
 from pydantic import ValidationError
+
+try:
+    from tqdm.auto import tqdm
+except ImportError:  # pragma: no cover
+    def tqdm(iterable, **_kwargs):  # type: ignore[misc]
+        return iterable
 
 from src.schema import (
     ACTIVITY_VALUES,
@@ -214,6 +220,38 @@ class HFLocalExtractor:
         return self.tokenizer.decode(gen_tokens, skip_special_tokens=True)
 
 
+class VLLMExtractor:
+    """High-throughput vLLM extractor with automatic prefix caching and batching."""
+
+    def __init__(
+        self,
+        model_name: str,
+        max_model_len: int = 2048,
+        gpu_memory_utilization: float = 0.90,
+    ) -> None:
+        from vllm import LLM, SamplingParams
+
+        self.llm = LLM(
+            model=model_name,
+            dtype="float16",
+            max_model_len=max_model_len,
+            gpu_memory_utilization=gpu_memory_utilization,
+            enable_prefix_caching=True,
+        )
+        self.tokenizer = self.llm.get_tokenizer()
+        self.sampling_params = SamplingParams(temperature=0.0, max_tokens=256)
+
+    def generate_batch(self, messages_list: list[list[dict[str, str]]]) -> list[str]:
+        prompts = [
+            self.tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True
+            )
+            for messages in messages_list
+        ]
+        outputs = self.llm.generate(prompts, self.sampling_params, use_tqdm=False)
+        return [out.outputs[0].text for out in outputs]
+
+
 def parse_with_retry(
     narrative: str,
     generate_fn: Any,
@@ -273,11 +311,49 @@ def load_all_narratives(
     return combined
 
 
+def _build_cache_entry(
+    row: Any,
+    model_name: str,
+    parsed: AccidentExtraction | None,
+    retries: int,
+    err: str | None,
+) -> dict[str, Any]:
+    """Format a single extraction result for JSONL cache + output DataFrame."""
+    if parsed is not None:
+        return {
+            "record_id": row.record_id,
+            "split": row.split,
+            "model_name": model_name,
+            "status": "ok",
+            "cause": parsed.cause,
+            "activity": parsed.activity,
+            "equipment_normalized": ",".join(parsed.equipment_normalized),
+            "equipment_text": parsed.equipment_text,
+            "missing_control": parsed.missing_control,
+            "retries": retries,
+            "error": "",
+        }
+    return {
+        "record_id": row.record_id,
+        "split": row.split,
+        "model_name": model_name,
+        "status": "failed",
+        "cause": "other_unclear",
+        "activity": "other",
+        "equipment_normalized": "none",
+        "equipment_text": "none",
+        "missing_control": "not_determinable",
+        "retries": retries,
+        "error": err or "validation_failed",
+    }
+
+
 def run_extraction(
     backend: str = "ollama",
     model_name: str = "qwen2.5:7b-instruct",
     ollama_host: str = "http://localhost:11434",
     load_in_4bit: bool = True,
+    batch_size: int = 64,
     limit: int | None = None,
     cache_path: Path = CACHE_DEFAULT,
     out_parquet: Path = OUT_PARQUET_DEFAULT,
@@ -292,8 +368,11 @@ def run_extraction(
     cached = load_cache(cache_path, model_name)
 
     hf_extractor = None
+    vllm_extractor = None
     if backend == "hf":
         hf_extractor = HFLocalExtractor(model_name=model_name, load_in_4bit=load_in_4bit)
+    elif backend == "vllm":
+        vllm_extractor = VLLMExtractor(model_name=model_name)
 
     def generate_fn(messages: list[dict[str, str]]) -> str:
         if backend == "ollama":
@@ -308,48 +387,88 @@ def run_extraction(
     cache_hits = 0
 
     with cache_path.open("a", encoding="utf-8") as cache_fh:
-        for row in records_df.itertuples(index=False):
-            if row.record_id in cached:
-                results.append(cached[row.record_id])
-                cache_hits += 1
-                continue
+        if backend == "vllm":
+            assert vllm_extractor is not None
+            pending_rows = []
+            for row in records_df.itertuples(index=False):
+                if row.record_id in cached:
+                    results.append(cached[row.record_id])
+                    cache_hits += 1
+                else:
+                    pending_rows.append(row)
 
-            parsed, retries, err = parse_with_retry(row.narrative, generate_fn)
-            retries_total += retries
+            pbar = tqdm(
+                total=len(pending_rows),
+                desc=f"Extracting (vllm, cached={cache_hits})",
+                unit="rec",
+            )
+            for start in range(0, len(pending_rows), batch_size):
+                chunk = pending_rows[start : start + batch_size]
+                raw_outs = vllm_extractor.generate_batch(
+                    [build_messages(r.narrative) for r in chunk]
+                )
 
-            if parsed is not None:
-                entry = {
-                    "record_id": row.record_id,
-                    "split": row.split,
-                    "model_name": model_name,
-                    "status": "ok",
-                    "cause": parsed.cause,
-                    "activity": parsed.activity,
-                    "equipment_normalized": ",".join(parsed.equipment_normalized),
-                    "equipment_text": parsed.equipment_text,
-                    "missing_control": parsed.missing_control,
-                    "retries": retries,
-                    "error": "",
-                }
-            else:
-                failures += 1
-                entry = {
-                    "record_id": row.record_id,
-                    "split": row.split,
-                    "model_name": model_name,
-                    "status": "failed",
-                    "cause": "other_unclear",
-                    "activity": "other",
-                    "equipment_normalized": "none",
-                    "equipment_text": "none",
-                    "missing_control": "not_determinable",
-                    "retries": retries,
-                    "error": err or "validation_failed",
-                }
+                retry_indices: list[int] = []
+                retry_messages: list[list[dict[str, str]]] = []
+                chunk_parsed: list[tuple[AccidentExtraction | None, int, str | None]] = [
+                    (None, 0, None)
+                ] * len(chunk)
 
-            cache_fh.write(json.dumps(entry) + "\n")
-            cache_fh.flush()
-            results.append(entry)
+                for idx, (row, raw_out) in enumerate(zip(chunk, raw_outs)):
+                    candidate_json = extract_json_substring(raw_out)
+                    try:
+                        parsed = validate_extraction_json(candidate_json)
+                        chunk_parsed[idx] = (parsed, 0, None)
+                    except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+                        retry_indices.append(idx)
+                        retry_messages.append(
+                            build_messages(row.narrative, retry_error=str(exc))
+                        )
+
+                if retry_indices:
+                    retry_outs = vllm_extractor.generate_batch(retry_messages)
+                    for idx, raw_out in zip(retry_indices, retry_outs):
+                        candidate_json = extract_json_substring(raw_out)
+                        try:
+                            parsed = validate_extraction_json(candidate_json)
+                            chunk_parsed[idx] = (parsed, 1, None)
+                        except (ValidationError, ValueError, json.JSONDecodeError) as exc:
+                            chunk_parsed[idx] = (
+                                None,
+                                1,
+                                f"{exc} | raw={raw_out[:250]}",
+                            )
+
+                for row, (parsed, retries, err) in zip(chunk, chunk_parsed):
+                    retries_total += retries
+                    if parsed is None:
+                        failures += 1
+                    entry = _build_cache_entry(row, model_name, parsed, retries, err)
+                    cache_fh.write(json.dumps(entry) + "\n")
+                    results.append(entry)
+                cache_fh.flush()
+                pbar.update(len(chunk))
+            pbar.close()
+        else:
+            for row in tqdm(
+                records_df.itertuples(index=False),
+                total=len(records_df),
+                desc=f"Extracting ({backend})",
+                unit="rec",
+            ):
+                if row.record_id in cached:
+                    results.append(cached[row.record_id])
+                    cache_hits += 1
+                    continue
+
+                parsed, retries, err = parse_with_retry(row.narrative, generate_fn)
+                retries_total += retries
+                if parsed is None:
+                    failures += 1
+                entry = _build_cache_entry(row, model_name, parsed, retries, err)
+                cache_fh.write(json.dumps(entry) + "\n")
+                cache_fh.flush()
+                results.append(entry)
 
     elapsed_sec = round(time.perf_counter() - t0, 2)
     out_df = pd.DataFrame(results)
@@ -383,10 +502,11 @@ def run_extraction(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run open-weight LLM extraction.")
-    parser.add_argument("--backend", choices=["ollama", "hf"], default="ollama")
+    parser.add_argument("--backend", choices=["ollama", "hf", "vllm"], default="ollama")
     parser.add_argument("--model", default="qwen2.5:7b-instruct")
     parser.add_argument("--ollama-host", default="http://localhost:11434")
     parser.add_argument("--no-4bit", action="store_true")
+    parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--cache", type=Path, default=CACHE_DEFAULT)
     parser.add_argument("--out", type=Path, default=OUT_PARQUET_DEFAULT)
@@ -397,6 +517,7 @@ def main() -> None:
         model_name=args.model,
         ollama_host=args.ollama_host,
         load_in_4bit=not args.no_4bit,
+        batch_size=args.batch_size,
         limit=args.limit,
         cache_path=args.cache,
         out_parquet=args.out,
